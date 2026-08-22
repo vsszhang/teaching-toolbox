@@ -1,0 +1,39 @@
+import { z } from "zod";
+import { SUBJECTS } from "./types";
+
+const subjectSchema = z.enum(SUBJECTS);
+
+export const studentSchema = z.object({
+  id: z.string().min(1),
+  originalId: z.string().min(1).optional(),
+  sourceSheet: z.string().min(1).optional(),
+  name: z.string().min(1),
+  gender: z.enum(["男", "女", "其他"]),
+  scores: z.object({
+    chinese: z.number().min(0).max(100),
+    math: z.number().min(0).max(100),
+    english: z.number().min(0).max(100),
+  }),
+  totalScore: z.number().min(0).max(300),
+  remark: z.string(),
+  sourceRow: z.number().int().positive(),
+});
+
+export const classingRulesSchema = z.object({
+  classCount: z.number().int().positive(),
+  enabledSubjects: z.array(subjectSchema).min(1),
+  mustLinkGroups: z.array(z.object({
+    id: z.string().min(1),
+    studentIds: z.array(z.string().min(1)).min(2),
+  })),
+  cannotLinkGroups: z.array(z.object({
+    id: z.string().min(1),
+    studentIds: z.array(z.string().min(1)).min(2),
+  })),
+  remarkBalancingEnabled: z.boolean(),
+});
+
+export const assignRequestSchema = z.object({
+  jobId: z.string().uuid(),
+  rules: classingRulesSchema,
+});

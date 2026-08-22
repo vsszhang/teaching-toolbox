@@ -1,0 +1,37 @@
+:root { font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1d2939; background: #f5f7fb; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+.page-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.hero { width: min(680px, 100%); padding: 56px; background: #fff; border: 1px solid #e4e7ec; border-radius: 20px; box-shadow: 0 18px 48px rgb(16 24 40 / 8%); }
+.eyebrow { margin: 0 0 16px; color: #667085; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+h1 { margin: 0; font-size: clamp(32px, 6vw, 52px); letter-spacing: -.04em; }
+.subtitle { margin: 16px 0 32px; color: #667085; font-size: 17px; line-height: 1.6; }
+.upload-button { display: inline-flex; cursor: pointer; border-radius: 10px; background: #155eef; color: white; padding: 13px 20px; font-weight: 700; }
+.upload-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.status { min-height: 24px; margin: 22px 0 0; color: #475467; }
+.rules-panel { display: grid; gap: 14px; margin-top: 28px; padding-top: 24px; border-top: 1px solid #eaecf0; }
+.rules-panel h2 { margin: 0 0 4px; font-size: 20px; }
+.rules-panel label { display: grid; gap: 6px; color: #344054; font-size: 14px; font-weight: 600; }
+.rules-panel input { width: 100%; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 8px; font: inherit; }
+.rules-panel textarea { min-height: 72px; width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 8px; font: inherit; }
+.rules-panel fieldset { display: flex; flex-wrap: wrap; gap: 14px; border: 0; padding: 0; margin: 0; }
+.rules-panel legend { margin-bottom: 8px; color: #344054; font-size: 14px; font-weight: 600; }
+.rules-panel .checkbox-label { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.rules-panel .checkbox-label input { width: auto; }
+.secondary-button { justify-self: start; cursor: pointer; border: 1px solid #b2ddff; border-radius: 8px; background: #eff8ff; color: #175cd3; padding: 10px 14px; font-weight: 700; }
+.primary-button { cursor: pointer; border: 0; border-radius: 8px; background: #155eef; color: white; padding: 10px 14px; font-weight: 700; }
+.primary-button:disabled, .secondary-button:disabled { cursor: not-allowed; opacity: .55; }
+.student-preview { margin: 0; color: #475467; font-size: 14px; }
+.action-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.result-panel { display: grid; gap: 18px; margin-top: 28px; padding-top: 26px; border-top: 1px solid #eaecf0; }
+.result-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.result-heading h2 { margin: 0; font-size: 22px; }
+.metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.metric-card { padding: 16px; border: 1px solid #eaecf0; border-radius: 12px; background: #fcfcfd; }
+.metric-card h3 { margin: 0 0 10px; }
+.metric-card p { margin: 6px 0; color: #475467; font-size: 14px; }
+.metric-card ul, .warning-box ul, .error-box ul { margin: 8px 0 0; padding-left: 20px; }
+.warning-box, .error-box { padding: 12px 14px; border-radius: 10px; font-size: 14px; }
+.warning-box { background: #fffaeb; color: #93370d; }
+.error-box { background: #fef3f2; color: #b42318; }
+@media (max-width: 640px) { .hero { padding: 32px 22px; } .result-heading { align-items: flex-start; flex-direction: column; } }
