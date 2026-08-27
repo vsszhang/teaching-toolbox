@@ -21,6 +21,8 @@ describe("exportAssignmentWorkbook", () => {
     await workbook.xlsx.load(Buffer.from(bytes));
     expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(["全部名单", "分班统计", "分班名单"]);
     expect(workbook.getWorksheet("全部名单")?.getRow(2).values).toEqual([, "1", "甲", "男", 90, 90, 90, "", "", "1班"]);
+    expect(workbook.getWorksheet("分班统计")?.getRow(1).values).toContain("语文95-100人数");
+    expect(workbook.getWorksheet("分班统计")?.getRow(2).values).toContain(1);
     expect(workbook.getWorksheet("分班名单")?.getRow(1).getCell(1).value).toBe("1班");
     const archive = await JSZip.loadAsync(Buffer.from(bytes));
     const classSheetXml = await archive.file("xl/worksheets/sheet3.xml")?.async("string");

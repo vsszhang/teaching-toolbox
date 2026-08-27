@@ -26,6 +26,16 @@ describe("classing preprocessing and initial assignment", () => {
     expect(assignments.map((assignment) => assignment.studentIds.length)).toEqual([2, 2]);
     expect(assignments.flatMap((assignment) => assignment.studentIds).sort()).toEqual(["1", "2", "3", "4"]);
   });
+
+  it("disperses high and low score bands during initial assignment", () => {
+    const bandStudents: Student[] = Array.from({ length: 12 }, (_, index) => {
+      const high = index < 6;
+      const score = high ? 96 : 65;
+      return { id: String(index + 1), name: `分段学生${index + 1}`, gender: index % 2 ? "女" : "男", scores: { chinese: score, math: score, english: score }, totalScore: score * 3, remark: "", sourceRow: index + 2 };
+    });
+    const assignments = assignInitial(bandStudents, { ...baseRules, classCount: 3 });
+    expect(assignments.map((assignment) => assignment.studentIds.filter((id) => Number(id) <= 6))).toEqual([["1", "4"], ["2", "5"], ["3", "6"]]);
+  });
 });
 
 describe("hard constraint repair", () => {

@@ -21,6 +21,18 @@ describe("calculateMetrics", () => {
     expect(result.metrics[0].subjectBands.english["60-69"]).toBe(1);
   });
 
+  it("calculates only enabled subjects when another subject is unavailable", () => {
+    const result = calculateMetrics(
+      students.map((student) => ({ ...student, scores: { chinese: student.scores.chinese, math: student.scores.math, english: null }, totalScore: student.scores.chinese! + student.scores.math! })),
+      assignments,
+      { ...rules, enabledSubjects: ["chinese", "math"] },
+    );
+    expect(result.metrics[0].subjectAverages).toEqual({ chinese: 87.5, math: 85 });
+    expect(result.metrics[0].subjectAverages).not.toHaveProperty("english");
+    expect(result.summary.subjectAverageDifferences).not.toHaveProperty("english");
+    expect(result.summary.goals.map((goal) => goal.code)).not.toContain("english-average");
+  });
+
   it("reports maximum differences and target satisfaction", () => {
     const result = calculateMetrics(students, assignments, rules);
     expect(result.summary.maxStudentCountDifference).toBe(0);

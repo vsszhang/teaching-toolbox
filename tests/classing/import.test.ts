@@ -27,14 +27,33 @@ function makeMultiSheetWorkbookBuffer() {
   return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Uint8Array;
 }
 
+function makeTwoSubjectWorkbookBuffer() {
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+    ["低年级成绩"], [], ["学号", "姓名", "性别", "语文", "数学"],
+    [1, "甲", "男", 90, 80], [2, "", "", "", ""],
+  ]), "低年级成绩");
+  return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Uint8Array;
+}
+
 describe("Excel import", () => {
   it("finds the business header after a title row and computes total score", () => {
     const parsed = parseWorkbook(makeWorkbookBuffer());
     expect(parsed.headerRow).toBe(3);
     expect(parsed.sheetName).toBe("三年级成绩");
     expect(parsed.sheetNames).toEqual(["三年级成绩"]);
+    expect(parsed.availableSubjects).toEqual(["chinese", "math", "english"]);
     expect(parsed.students).toHaveLength(2);
     expect(parsed.students[0]).toMatchObject({ id: "1", name: "班孝森", totalScore: 272.5, remark: "调皮", sourceRow: 4 });
+  });
+
+  it("accepts a workbook with only the subjects that are present", () => {
+    const parsed = parseWorkbook(makeTwoSubjectWorkbookBuffer());
+    expect(parsed.availableSubjects).toEqual(["chinese", "math"]);
+    expect(parsed.students).toHaveLength(1);
+    expect(parsed.students[0].scores).toEqual({ chinese: 90, math: 80, english: null });
+    expect(parsed.students[0].totalScore).toBe(170);
+    expect(validateStudents(parsed.students, parsed.availableSubjects).valid).toBe(true);
   });
 
   it("merges all data sheets and ignores rows without a student name", () => {
