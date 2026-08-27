@@ -10,9 +10,9 @@ export const studentSchema = z.object({
   name: z.string().min(1),
   gender: z.enum(["男", "女", "其他"]),
   scores: z.object({
-    chinese: z.number().min(0).max(100),
-    math: z.number().min(0).max(100),
-    english: z.number().min(0).max(100),
+    chinese: z.number().min(0).max(100).nullable(),
+    math: z.number().min(0).max(100).nullable(),
+    english: z.number().min(0).max(100).nullable(),
   }),
   totalScore: z.number().min(0).max(300),
   remark: z.string(),
@@ -21,7 +21,7 @@ export const studentSchema = z.object({
 
 export const classingRulesSchema = z.object({
   classCount: z.number().int().positive(),
-  enabledSubjects: z.array(subjectSchema).min(1),
+  enabledSubjects: z.array(subjectSchema),
   mustLinkGroups: z.array(z.object({
     id: z.string().min(1),
     studentIds: z.array(z.string().min(1)).min(2),

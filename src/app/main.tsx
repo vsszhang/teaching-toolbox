@@ -2,6 +2,7 @@ import React, { StrictMode, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { SUBJECTS, type AssignmentResult, type ClassingRules, type Student, type Subject } from "../shared/types";
 import { validateClassingRules } from "../modules/classing/validation/rules";
+import { SCORE_BANDS } from "../modules/classing/algorithm/preprocess";
 import "./styles.css";
 
 export function App() {
@@ -11,6 +12,7 @@ export function App() {
   const [jobId, setJobId] = useState("");
   const [assignment, setAssignment] = useState<AssignmentResult | null>(null);
   const [classCount, setClassCount] = useState(2);
+  const [availableSubjects, setAvailableSubjects] = useState<Subject[]>([...SUBJECTS]);
   const [enabledSubjects, setEnabledSubjects] = useState<Subject[]>([...SUBJECTS]);
   const [mustLinkText, setMustLinkText] = useState("");
   const [cannotLinkText, setCannotLinkText] = useState("");
@@ -34,10 +36,13 @@ export function App() {
     formData.append("file", file);
     try {
       const response = await fetch("/api/classing/import", { method: "POST", body: formData });
-      const payload = await response.json() as { jobId?: string; students?: unknown[]; sheetNames?: string[]; validation?: { issues: { message: string }[] }; error?: string };
+      const payload = await response.json() as { jobId?: string; students?: unknown[]; sheetNames?: string[]; availableSubjects?: Subject[]; validation?: { issues: { message: string }[] }; error?: string };
       if (!response.ok && !payload.validation) throw new Error(payload.error ?? "导入失败");
       const issueCount = payload.validation?.issues.length ?? 0;
       setStudents((payload.students ?? []) as Student[]);
+      const detectedSubjects = payload.availableSubjects ?? SUBJECTS;
+      setAvailableSubjects([...detectedSubjects]);
+      setEnabledSubjects([...detectedSubjects]);
       setJobId(payload.jobId ?? "");
       setAssignment(null);
       const sheetMessage = payload.sheetNames?.length ? `，已合并 ${payload.sheetNames.length} 个工作表` : "";
@@ -116,7 +121,7 @@ export function App() {
             <h2>分班规则设置</h2>
             <p className="student-preview">已导入 {students.length} 名学生，当前任务可以继续配置。</p>
             <label>分成几个班<input type="number" min="1" max={students.length} value={classCount} onChange={(event) => setClassCount(Number(event.target.value))} /></label>
-            <fieldset><legend>参与均衡计算的科目</legend>{SUBJECTS.map((subject) => <label className="checkbox-label" key={subject}><input type="checkbox" checked={enabledSubjects.includes(subject)} onChange={(event) => setEnabledSubjects((current) => event.target.checked ? [...current, subject] : current.filter((item) => item !== subject))} />{subject === "chinese" ? "语文" : subject === "math" ? "数学" : "英语"}</label>)}</fieldset>
+            <fieldset><legend>参与均衡计算的科目</legend>{availableSubjects.length ? availableSubjects.map((subject) => <label className="checkbox-label" key={subject}><input type="checkbox" checked={enabledSubjects.includes(subject)} onChange={(event) => setEnabledSubjects((current) => event.target.checked ? [...current, subject] : current.filter((item) => item !== subject))} />{subject === "chinese" ? "语文" : subject === "math" ? "数学" : "英语"}</label>) : <p>未检测到科目，将按人数、性别和特殊学生规则分班。</p>}</fieldset>
             <label className="checkbox-label"><input type="checkbox" checked readOnly disabled />按“调皮、不爱学习、身体特殊”类型均衡分配</label>
             <label>指定同班学号（每行一组，逗号分隔）<textarea value={mustLinkText} onChange={(event) => setMustLinkText(event.target.value)} placeholder="例如：1,2\n3,4" /></label>
             <label>不能同班学号（每行一组，逗号分隔）<textarea value={cannotLinkText} onChange={(event) => setCannotLinkText(event.target.value)} placeholder="例如：5,6\n7,8" /></label>
@@ -128,7 +133,7 @@ export function App() {
             <div className="result-heading"><div><p className="eyebrow">ASSIGNMENT RESULT</p><h2>分班结果：{statusLabel}</h2></div><button type="button" className="primary-button" onClick={downloadExport} disabled={loading}>导出 Excel</button></div>
             {assignment.unmetGoals.length > 0 && <div className="warning-box"><strong>未满足目标</strong><ul>{assignment.unmetGoals.map((goal) => <li key={goal}>{goal}</li>)}</ul></div>}
             {assignment.conflicts.length > 0 && <div className="error-box"><strong>规则冲突</strong><ul>{assignment.conflicts.map((conflict) => <li key={conflict.code + conflict.message}>{conflict.message}</li>)}</ul></div>}
-            <div className="metrics-grid">{assignment.metrics.map((metric) => <article className="metric-card" key={metric.className}><h3>{metric.className}</h3><p>人数：{metric.studentCount}　男：{metric.genderCounts.男}　女：{metric.genderCounts.女}</p><p>语文 {metric.subjectAverages.chinese}　数学 {metric.subjectAverages.math}　英语 {metric.subjectAverages.english}</p><details><summary>查看名单</summary><ul>{assignment.assignments.find((item) => item.className === metric.className)?.studentIds.map((studentId) => <li key={studentId}>{studentId}　{nameById.get(studentId) ?? "未知学生"}</li>)}</ul></details></article>)}</div>
+            <div className="metrics-grid">{assignment.metrics.map((metric) => <article className="metric-card" key={metric.className}><h3>{metric.className}</h3><p>人数：{metric.studentCount}　男：{metric.genderCounts.男}　女：{metric.genderCounts.女}</p><p>{enabledSubjects.map((subject) => `${subject === "chinese" ? "语文" : subject === "math" ? "数学" : "英语"}均分 ${metric.subjectAverages[subject] ?? "-"}`).join("　")}</p><details><summary>查看各科分数段</summary>{enabledSubjects.map((subject) => <p key={subject}>{subject === "chinese" ? "语文" : subject === "math" ? "数学" : "英语"}：{SCORE_BANDS.map((band) => `${band} ${metric.subjectBands[subject]?.[band] ?? 0}人`).join("，")}</p>)}</details><details><summary>查看名单</summary><ul>{assignment.assignments.find((item) => item.className === metric.className)?.studentIds.map((studentId) => <li key={studentId}>{studentId}　{nameById.get(studentId) ?? "未知学生"}</li>)}</ul></details></article>)}</div>
           </section>
         )}
       </section>

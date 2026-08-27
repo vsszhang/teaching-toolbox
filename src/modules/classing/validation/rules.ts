@@ -1,7 +1,7 @@
 import { classingRulesSchema } from "../../../shared/schemas";
-import type { ClassingRules, Student, ValidationIssue } from "../../../shared/types";
+import { SUBJECTS, type ClassingRules, type Student, type Subject, type ValidationIssue } from "../../../shared/types";
 
-export function validateClassingRules(students: Student[], rules: ClassingRules): ValidationIssue[] {
+export function validateClassingRules(students: Student[], rules: ClassingRules, availableSubjects?: Subject[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const studentIds = new Set(students.map((student) => student.id));
   const mustLinkOwner = new Map<string, string>();
@@ -16,6 +16,9 @@ export function validateClassingRules(students: Student[], rules: ClassingRules)
   if (rules.classCount > students.length) {
     issues.push({ code: "TOO_MANY_CLASSES", message: "班级数量不能超过学生人数", field: "classCount", severity: "error" });
   }
+  const detectedSubjects = availableSubjects ?? SUBJECTS.filter((subject) => students.some((student) => student.scores[subject] !== null));
+  const unavailableSubjects = rules.enabledSubjects.filter((subject) => !detectedSubjects.includes(subject));
+  if (unavailableSubjects.length) issues.push({ code: "UNAVAILABLE_SUBJECT", message: `选择的科目在导入数据中不存在：${unavailableSubjects.join("、")}`, field: "enabledSubjects", severity: "error" });
 
   for (const group of rules.mustLinkGroups) {
     const distinctIds = new Set(group.studentIds);

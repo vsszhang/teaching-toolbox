@@ -18,9 +18,9 @@ export interface OptimizationResult {
 }
 
 function objective(summary: MetricSummary, rules: ClassingRules): number[] {
-  const maxAverageDifference = Math.max(...rules.enabledSubjects.map((subject) => summary.subjectAverageDifferences[subject]));
-  const maxBandDifference = Math.max(...rules.enabledSubjects.map((subject) => summary.subjectBandDifferences[subject]));
-  return [summary.maxStudentCountDifference, summary.maxGenderCountDifference, maxAverageDifference, maxBandDifference, summary.maxRemarkDifference];
+  const maxAverageDifference = Math.max(0, ...rules.enabledSubjects.map((subject) => summary.subjectAverageDifferences[subject] ?? 0));
+  const maxBandDifference = Math.max(0, ...rules.enabledSubjects.map((subject) => summary.subjectBandDifferences[subject] ?? 0));
+  return [summary.maxStudentCountDifference, maxBandDifference, maxAverageDifference, summary.maxGenderCountDifference, summary.maxRemarkDifference];
 }
 
 function compare(left: number[], right: number[]): number {

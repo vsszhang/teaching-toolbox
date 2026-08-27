@@ -9,6 +9,7 @@ export interface AssignmentUnit {
   totalScore: number;
   genderCounts: Record<string, number>;
   scores: Record<Subject, number>;
+  bandCounts: Partial<Record<Subject, Record<ScoreBand, number>>>;
   remarks: string[];
 }
 
@@ -34,11 +35,17 @@ export function preprocessStudents(students: Student[], rules: ClassingRules): P
     const members = studentIds.map((studentId) => studentById.get(studentId)).filter((student): student is Student => Boolean(student));
     if (!members.length) return;
     const scoreTotals = { chinese: 0, math: 0, english: 0 };
+    const bandCounts: Partial<Record<Subject, Record<ScoreBand, number>>> = {};
     const genderCounts: Record<string, number> = {};
     for (const member of members) {
-      scoreTotals.chinese += member.scores.chinese;
-      scoreTotals.math += member.scores.math;
-      scoreTotals.english += member.scores.english;
+      for (const subject of ["chinese", "math", "english"] as Subject[]) scoreTotals[subject] += member.scores[subject] ?? 0;
+      for (const subject of rules.enabledSubjects) {
+        const score = member.scores[subject];
+        if (score === null) continue;
+        const band = scoreBand(score);
+        bandCounts[subject] ??= Object.fromEntries(SCORE_BANDS.map((item) => [item, 0])) as Record<ScoreBand, number>;
+        bandCounts[subject]![band] += 1;
+      }
       genderCounts[member.gender] = (genderCounts[member.gender] ?? 0) + 1;
     }
     units.push({
@@ -47,6 +54,7 @@ export function preprocessStudents(students: Student[], rules: ClassingRules): P
       totalScore: members.reduce((sum, member) => sum + member.totalScore, 0),
       genderCounts,
       scores: scoreTotals,
+      bandCounts,
       remarks: members.map((member) => member.remark).filter((remark): remark is (typeof SPECIAL_REMARK_TYPES)[number] => SPECIAL_REMARK_TYPES.includes(remark as (typeof SPECIAL_REMARK_TYPES)[number])),
     });
   };

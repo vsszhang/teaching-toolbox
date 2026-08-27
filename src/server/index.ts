@@ -36,13 +36,14 @@ export function buildServer() {
     }
     try {
       const parsed = parseWorkbook(await file.toBuffer());
-      const validation = validateStudents(parsed.students);
-      const job = createJob(parsed.students, validation);
+      const validation = validateStudents(parsed.students, parsed.availableSubjects);
+      const job = createJob(parsed.students, validation, parsed.availableSubjects);
       return reply.code(validation.valid ? 200 : 422).send({
         jobId: job.jobId,
         headerRow: parsed.headerRow,
         sheetName: parsed.sheetName,
         sheetNames: parsed.sheetNames,
+        availableSubjects: parsed.availableSubjects,
         students: parsed.students,
         validation,
       });
@@ -61,7 +62,7 @@ export function buildServer() {
     const job = getJob(jobId);
     if (!job) return reply.code(404).send({ error: "任务不存在或已过期，请重新导入 Excel" });
     if (!job.validation.valid) return reply.code(422).send({ error: "导入数据存在错误，不能开始分班", validation: job.validation });
-    const ruleIssues = validateClassingRules(job.students, rules);
+    const ruleIssues = validateClassingRules(job.students, rules, job.availableSubjects);
     if (ruleIssues.length) return reply.code(422).send({ error: "分班规则无法执行", issues: ruleIssues });
 
     const initial = assignInitial(job.students, rules);

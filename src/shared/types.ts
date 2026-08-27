@@ -12,7 +12,7 @@ export interface Student {
   sourceSheet?: string;
   name: string;
   gender: Gender;
-  scores: Record<Subject, number>;
+  scores: Record<Subject, number | null>;
   totalScore: number;
   remark: string;
   sourceRow: number;
@@ -55,8 +55,8 @@ export interface ClassMetrics {
   className: string;
   studentCount: number;
   genderCounts: Record<Gender, number>;
-  subjectAverages: Record<Subject, number>;
-  subjectBands: Record<Subject, Record<string, number>>;
+  subjectAverages: Partial<Record<Subject, number>>;
+  subjectBands: Partial<Record<Subject, Record<string, number>>>;
   remarkCounts: Record<string, number>;
 }
 
@@ -72,8 +72,8 @@ export interface MetricSummary {
   maxStudentCountDifference: number;
   maxGenderCountDifference: number;
   maxGenderRatioDifference: number;
-  subjectAverageDifferences: Record<Subject, number>;
-  subjectBandDifferences: Record<Subject, number>;
+  subjectAverageDifferences: Partial<Record<Subject, number>>;
+  subjectBandDifferences: Partial<Record<Subject, number>>;
   maxRemarkDifference: number;
   goals: MetricGoal[];
 }
@@ -97,6 +97,7 @@ export interface JobContext {
   createdAt: string;
   expiresAt: string;
   students: Student[];
+  availableSubjects: Subject[];
   validation: ValidationReport;
   assignment?: AssignmentResult;
 }

@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { Gender, Student, Subject } from "../../../shared/types";
+import { SUBJECTS, type Gender, type Student, type Subject } from "../../../shared/types";
 
 const FIELD_ALIASES: Record<string, string[]> = {
   id: ["学号", "学生编号", "编号", "id"],
@@ -33,12 +33,11 @@ function getHeaderMap(row: RawCell[]): Partial<Record<FieldKey, number>> {
   return result;
 }
 
-export function findHeaderRow(rows: RawCell[][]): { rowIndex: number; headerMap: Record<FieldKey, number> } | null {
+export function findHeaderRow(rows: RawCell[][]): { rowIndex: number; headerMap: Partial<Record<FieldKey, number>> } | null {
   for (let index = 0; index < rows.length; index += 1) {
     const map = getHeaderMap(rows[index]);
-    if (map.id !== undefined && map.name !== undefined && map.gender !== undefined
-      && map.chinese !== undefined && map.math !== undefined && map.english !== undefined) {
-      return { rowIndex: index, headerMap: map as Record<FieldKey, number> };
+    if (map.id !== undefined && map.name !== undefined && map.gender !== undefined) {
+      return { rowIndex: index, headerMap: map };
     }
   }
   return null;
@@ -48,7 +47,7 @@ function parseScore(value: RawCell): number | null {
   const text = cleanText(value);
   if (!text) return null;
   const score = Number(text.replace(/,/g, ""));
-  return Number.isFinite(score) ? score : null;
+  return Number.isFinite(score) ? score : Number.NaN;
 }
 
 function normalizeGender(value: RawCell): Gender | null {
@@ -64,6 +63,7 @@ export interface ParsedWorkbook {
   headerRow: number;
   sheetName: string;
   sheetNames: string[];
+  availableSubjects: Subject[];
 }
 
 export function parseWorkbook(buffer: Uint8Array): ParsedWorkbook {
@@ -72,6 +72,7 @@ export function parseWorkbook(buffer: Uint8Array): ParsedWorkbook {
 
   const records: Array<{ student: Student; originalId: string; sheetName: string }> = [];
   const readableSheetNames: string[] = [];
+  const availableSubjectSet = new Set<Subject>();
   let firstHeaderRow: number | null = null;
 
   for (const sheetName of workbook.SheetNames) {
@@ -81,18 +82,21 @@ export function parseWorkbook(buffer: Uint8Array): ParsedWorkbook {
     if (!header) continue;
     readableSheetNames.push(sheetName);
     if (firstHeaderRow === null) firstHeaderRow = header.rowIndex + 1;
+    for (const subject of SUBJECTS) if (header.headerMap[subject] !== undefined) availableSubjectSet.add(subject);
 
     for (let index = header.rowIndex + 1; index < rows.length; index += 1) {
       const row = rows[index];
-      const id = cleanText(row[header.headerMap.id]);
-      const name = cleanText(row[header.headerMap.name]);
+      const id = cleanText(row[header.headerMap.id!]);
+      const name = cleanText(row[header.headerMap.name!]);
       // Excel 常会保留只填了学号的空尾行，这类行不属于学生记录。
       if (!name) continue;
-      const gender = normalizeGender(row[header.headerMap.gender]) ?? "其他";
-      const chinese = parseScore(row[header.headerMap.chinese]) ?? Number.NaN;
-      const math = parseScore(row[header.headerMap.math]) ?? Number.NaN;
-      const english = parseScore(row[header.headerMap.english]) ?? Number.NaN;
-      const totalScore = chinese + math + english;
+      const gender = normalizeGender(row[header.headerMap.gender!]) ?? "其他";
+      const scoreFor = (subject: Subject): number | null => {
+        const column = header.headerMap[subject];
+        return column === undefined ? null : parseScore(row[column]);
+      };
+      const scores = { chinese: scoreFor("chinese"), math: scoreFor("math"), english: scoreFor("english") };
+      const totalScore = Object.values(scores).reduce<number>((sum, score) => sum + (score ?? 0), 0);
       const remark = header.headerMap.remark === undefined ? "" : cleanText(row[header.headerMap.remark]);
       records.push({
         originalId: id,
@@ -103,7 +107,7 @@ export function parseWorkbook(buffer: Uint8Array): ParsedWorkbook {
           sourceSheet: sheetName,
           name,
           gender,
-          scores: { chinese, math, english },
+          scores,
           totalScore,
           remark,
           sourceRow: index + 1,
@@ -113,7 +117,7 @@ export function parseWorkbook(buffer: Uint8Array): ParsedWorkbook {
   }
 
   if (!readableSheetNames.length || firstHeaderRow === null) {
-    throw new Error("未找到包含学号、姓名、性别、语文、数学、英语的表头行");
+    throw new Error("未找到包含学号、姓名、性别的表头行");
   }
 
   const idCounts = new Map<string, number>();
@@ -128,5 +132,6 @@ export function parseWorkbook(buffer: Uint8Array): ParsedWorkbook {
     headerRow: firstHeaderRow,
     sheetName: readableSheetNames[0],
     sheetNames: readableSheetNames,
+    availableSubjects: SUBJECTS.filter((subject) => availableSubjectSet.has(subject)),
   };
 }

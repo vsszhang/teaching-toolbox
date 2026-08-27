@@ -1,16 +1,17 @@
 import { randomUUID } from "node:crypto";
-import type { JobContext, Student, ValidationReport } from "../shared/types";
+import type { JobContext, Student, Subject, ValidationReport } from "../shared/types";
 
 const JOB_TTL_MS = 30 * 60 * 1000;
 const jobs = new Map<string, JobContext>();
 
-export function createJob(students: Student[], validation: ValidationReport): JobContext {
+export function createJob(students: Student[], validation: ValidationReport, availableSubjects: Subject[] = []): JobContext {
   const now = Date.now();
   const job: JobContext = {
     jobId: randomUUID(),
     createdAt: new Date(now).toISOString(),
     expiresAt: new Date(now + JOB_TTL_MS).toISOString(),
     students,
+    availableSubjects,
     validation,
   };
   jobs.set(job.jobId, job);
