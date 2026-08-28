@@ -5,6 +5,10 @@ import { validateClassingRules } from "../modules/classing/validation/rules";
 import { SCORE_BANDS } from "../modules/classing/algorithm/preprocess";
 import "./styles.css";
 
+export function parseGroups(text: string): string[][] {
+  return text.split(/[\n;；]+/).map((line) => line.split(/[，,]/).map((id) => id.trim()).filter(Boolean)).filter((ids) => ids.length > 0);
+}
+
 export function App() {
   const [message, setMessage] = useState("请先上传成绩 Excel 文件");
   const [loading, setLoading] = useState(false);
@@ -16,8 +20,6 @@ export function App() {
   const [enabledSubjects, setEnabledSubjects] = useState<Subject[]>([...SUBJECTS]);
   const [mustLinkText, setMustLinkText] = useState("");
   const [cannotLinkText, setCannotLinkText] = useState("");
-
-  const parseGroups = (text: string) => text.split(/[\n;]+/).map((line) => line.split(",").map((id) => id.trim()).filter(Boolean)).filter((ids) => ids.length > 0);
 
   const rules = useMemo<ClassingRules>(() => ({
     classCount,

@@ -24,11 +24,11 @@ export const classingRulesSchema = z.object({
   enabledSubjects: z.array(subjectSchema),
   mustLinkGroups: z.array(z.object({
     id: z.string().min(1),
-    studentIds: z.array(z.string().min(1)).min(2),
+    studentIds: z.array(z.string().min(1)).min(2, "每个指定同班组至少需要 2 个学号"),
   })),
   cannotLinkGroups: z.array(z.object({
     id: z.string().min(1),
-    studentIds: z.array(z.string().min(1)).min(2),
+    studentIds: z.array(z.string().min(1)).min(2, "每个排斥组至少需要 2 个学号"),
   })),
   remarkBalancingEnabled: z.boolean(),
 });

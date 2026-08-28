@@ -11,8 +11,8 @@ export function findCannotLinkConflicts(assignments: Assignment[], cannotLinkGro
   const classMap = classByStudent(assignments);
   const issues: ValidationIssue[] = [];
   for (const group of cannotLinkGroups) {
-    const classes = new Set(group.studentIds.map((studentId) => classMap.get(studentId)).filter(Boolean));
-    if (classes.size === 1 && group.studentIds.length > 1) {
+    const classes = group.studentIds.map((studentId) => classMap.get(studentId)).filter((className): className is string => Boolean(className));
+    if (new Set(classes).size < classes.length) {
       issues.push({ code: "CANNOT_LINK_VIOLATION", message: `排斥组 ${group.id} 的学生被分到同一班`, studentIds: group.studentIds, severity: "error" });
     }
   }

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { App } from "../../src/app/main";
+import { App, parseGroups } from "../../src/app/main";
 import type { Student } from "../../src/shared/types";
 
 const student: Student = {
@@ -11,6 +11,10 @@ const secondStudent: Student = { ...student, id: "2", name: "李四", gender: "�
 
 describe("rules configuration UI", () => {
   afterEach(() => cleanup());
+
+  it("parses Chinese and English delimiters in rule groups", () => {
+    expect(parseGroups("135，148,154；200\n201, 202")).toEqual([["135", "148", "154"], ["200"], ["201", "202"]]);
+  });
 
   it("shows rule controls after import and validates must/cannot conflicts", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assignInitial } from "../../src/modules/classing/algorithm/initialAssignment";
-import { repairHardConstraints } from "../../src/modules/classing/algorithm/hardConstraints";
+import { findCannotLinkConflicts, repairHardConstraints } from "../../src/modules/classing/algorithm/hardConstraints";
 import { preprocessStudents, scoreBand } from "../../src/modules/classing/algorithm/preprocess";
 import type { ClassingRules, Student } from "../../src/shared/types";
 
@@ -35,6 +35,12 @@ describe("classing preprocessing and initial assignment", () => {
     });
     const assignments = assignInitial(bandStudents, { ...baseRules, classCount: 3 });
     expect(assignments.map((assignment) => assignment.studentIds.filter((id) => Number(id) <= 6))).toEqual([["1", "4"], ["2", "5"], ["3", "6"]]);
+  });
+
+  it("treats every pair in a cannot-link group as mutually exclusive", () => {
+    const assignments = [{ className: "1班", studentIds: ["1", "2"] }, { className: "2班", studentIds: ["3"] }];
+    expect(findCannotLinkConflicts(assignments, [{ id: "cannot-1", studentIds: ["1", "2", "3"] }])).toHaveLength(1);
+    expect(findCannotLinkConflicts([{ className: "1班", studentIds: ["1"] }, { className: "2班", studentIds: ["2"] }, { className: "3班", studentIds: ["3"] }], [{ id: "cannot-1", studentIds: ["1", "2", "3"] }])).toHaveLength(0);
   });
 });
 
